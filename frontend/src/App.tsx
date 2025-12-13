@@ -5,7 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import Analytics from './pages/Analytics';
 import AIChat from './pages/AIChat';
-import Budgets from './pages/Budgets';
+
 import Navbar from './components/Navbar';
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
@@ -62,14 +62,7 @@ const AppRoutes = () => {
             </PrivateRoute>
           }
         />
-        <Route
-          path="/budgets"
-          element={
-            <PrivateRoute>
-              <Budgets />
-            </PrivateRoute>
-          }
-        />
+
       </Routes>
     </div>
   );

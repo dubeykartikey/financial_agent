@@ -8,6 +8,7 @@ import { AiModule } from './ai/ai.module';
 import { User } from './users/user.entity';
 import { Transaction } from './transactions/transaction.entity';
 import { Budget } from './budgets/budget.entity';
+import { ChatMessage } from './ai/chat-message.entity';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { Budget } from './budgets/budget.entity';
     TypeOrmModule.forRoot({
       type: 'sqlite',
       database: 'financial_agent.db',
-      entities: [User, Transaction, Budget],
+      entities: [User, Transaction, Budget, ChatMessage],
       synchronize: true, // Auto-create tables (disable in production)
     }),
     AuthModule,

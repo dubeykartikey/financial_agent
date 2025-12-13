@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Send, Bot, User, Sparkles } from 'lucide-react';
+import { Send, Bot, User, Sparkles, Paperclip, X } from 'lucide-react';
 import api from '../lib/api';
 
 interface Message {
@@ -21,8 +21,20 @@ const AIChat = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    fetchHistory();
     fetchInsights();
   }, []);
+
+  const fetchHistory = async () => {
+    try {
+      const response = await api.get('/ai/history');
+      if (response.data && response.data.length > 0) {
+        setMessages(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching chat history:', error);
+    }
+  };
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -37,18 +49,49 @@ const AIChat = () => {
     }
   };
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || loading) return;
+    if ((!input.trim() && !selectedFile) || loading) return;
 
     const userMessage = input.trim();
-    setInput('');
-    setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
+    const headers = {
+      'Content-Type': 'multipart/form-data',
+    };
+
     setLoading(true);
 
     try {
-      const response = await api.post('/ai/chat', { message: userMessage });
-      setMessages((prev) => [...prev, { role: 'assistant', content: response.data.response }]);
+      if (selectedFile) {
+        // Handle File Upload Scan
+        setMessages((prev) => [...prev, { role: 'user', content: `[Uploaded Image: ${selectedFile.name}] ${userMessage}` }]);
+        setInput('');
+        setSelectedFile(null);
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+
+        const response = await api.post('/ai/scan', formData, { headers });
+        
+        if (response.data.success) {
+           const tx = response.data.transaction;
+           const successMsg = `Transaction Created!\n- **Amount**: $${tx.amount}\n- **Description**: ${tx.description}\n- **Date**: ${new Date(tx.date).toLocaleDateString()}`;
+           setMessages((prev) => [...prev, { role: 'assistant', content: successMsg }]);
+        } else {
+           setMessages((prev) => [...prev, { role: 'assistant', content: response.data.message || 'Failed to scan image.' }]);
+        }
+
+      } else {
+        // Handle Normal Chat
+        setInput('');
+        setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
+        const response = await api.post('/ai/chat', { message: userMessage });
+        setMessages((prev) => [...prev, { role: 'assistant', content: response.data.response }]);
+      }
+
+      fetchInsights();
     } catch (error) {
       setMessages((prev) => [
         ...prev,
@@ -56,6 +99,13 @@ const AIChat = () => {
       ]);
     } finally {
       setLoading(false);
+      setSelectedFile(null);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
     }
   };
 
@@ -139,19 +189,51 @@ const AIChat = () => {
             </div>
 
             {/* Input */}
-            <form onSubmit={handleSubmit} className="flex space-x-2">
+            <form onSubmit={handleSubmit} className="flex space-x-2 items-end">
               <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask me about your finances..."
-                className="input-field flex-1"
-                disabled={loading}
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileSelect}
+                className="hidden"
+                accept="image/*"
               />
+              
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className={`p-3 rounded-lg transition-colors ${
+                  selectedFile 
+                    ? 'bg-primary-600 text-white' 
+                    : 'bg-gray-800 text-gray-400 hover:text-white'
+                }`}
+                title="Upload Receipt"
+              >
+                <Paperclip size={20} />
+              </button>
+
+              <div className="flex-1 flex flex-col space-y-2">
+                {selectedFile && (
+                   <div className="flex items-center justify-between bg-gray-800 px-3 py-1 rounded text-xs text-gray-300">
+                      <span>{selectedFile.name} (Ready to scan)</span>
+                      <button type="button" onClick={() => setSelectedFile(null)} className="text-gray-500 hover:text-white">
+                        <X size={14} />
+                      </button>
+                   </div>
+                )}
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={selectedFile ? "Add a note (optional)..." : "Ask about finances or upload a receipt..."}
+                  className="input-field w-full"
+                  disabled={loading}
+                />
+              </div>
+
               <button
                 type="submit"
-                disabled={loading || !input.trim()}
-                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed px-6"
+                disabled={loading || (!input.trim() && !selectedFile)}
+                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed px-6 py-3"
               >
                 <Send size={18} />
               </button>

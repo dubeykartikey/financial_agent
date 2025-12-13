@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, TrendingUp, PieChart, MessageSquare, Target, LogOut } from 'lucide-react';
+import { Home, TrendingUp, PieChart, MessageSquare, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const Navbar = () => {
@@ -10,7 +10,7 @@ const Navbar = () => {
     { path: '/', icon: Home, label: 'Dashboard' },
     { path: '/transactions', icon: TrendingUp, label: 'Transactions' },
     { path: '/analytics', icon: PieChart, label: 'Analytics' },
-    { path: '/budgets', icon: Target, label: 'Budgets' },
+
     { path: '/ai-chat', icon: MessageSquare, label: 'AI Assistant' },
   ];
 
